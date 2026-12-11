@@ -405,6 +405,60 @@ box-shadow:var(--shadow),inset 0 1px 0 var(--hl),inset 0 -1px 0 rgba(255,255,255
 :root[data-theme="dark"] .glass{background-image:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.03) 42%,rgba(255,255,255,0) 68%,rgba(255,255,255,.05))}
 </style>
 <noscript><style>#spl{display:none!important}</style></noscript>
+
+<style id="tablet-layout-css">
+/* Tablet-only presentation layer. No HTML, JavaScript, Firebase, or app logic changes. */
+@media (min-width:768px) and (max-width:1180px){
+  body{padding:14px 24px 120px;overflow-x:hidden}
+  .wrap{width:100%;max-width:1080px}
+  .top{margin-bottom:22px;padding:10px 16px}
+  .brand{font-size:18px;gap:12px}
+  .mark{width:40px;height:40px}
+  .tools{gap:10px}
+  #view{width:100%}
+  .view{gap:22px}
+  .view .title h1{font-size:clamp(34px,4vw,48px)}
+  .hero{padding:30px 32px;gap:16px;border-radius:30px}
+  .hero h1{font-size:clamp(34px,4.2vw,50px)}
+  .hero .lead{font-size:16px;max-width:48ch}
+  #view > .view:has(> .hero) .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+  #view > .view:has(> .hero) .stat{min-width:0;padding:15px 16px;border-radius:20px}
+  #view > .view:has(> .hero) .stat b{font-size:30px}
+  #view > .view:has(> .hero) .stat span{font-size:14px}
+  #view > .view:has(> .hero) .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  #view > .view:has(> .hero) .tile{min-height:142px;padding:20px 14px 18px;gap:12px}
+  #view > .view:has(> .hero) .sicon{width:68px;height:68px}
+  #view > .view:has(> .hero) .tile b{font-size:16px}
+  #view > .view:has(> .hero) .tile small{font-size:13px}
+  #view > .view:has(> .hero) .group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:26px}
+  #view > .view:has(> .hero) .group .row{min-width:0;padding:18px 20px}
+  #view > .view:has(> .hero) .group .row:nth-child(2n){border-right:1px solid var(--line)}
+  #view > .view:has(> .hero) .group .row:nth-child(n+3){border-top:1px solid var(--line)}
+  #view > .view:has(> .hero) .rolec{padding:20px 22px}
+  #view > .view:has(> .hero) .rolec h3{font-size:19px}
+  .btn{min-height:50px}
+  .tabbar{width:min(760px,calc(100% - 96px));bottom:calc(18px + env(safe-area-inset-bottom,0px));padding:8px}
+  .tab{font-size:13px;padding:10px 8px;gap:5px}
+  .tab svg{width:26px;height:26px}
+  .sheet{width:min(820px,calc(100% - 48px))}
+}
+@media (min-width:768px) and (max-width:1180px) and (orientation:landscape){
+  .wrap{max-width:1120px}
+  .hero{padding:28px 36px}
+  #view > .view:has(> .hero) .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@supports selector(.view:has(.hero)){
+  @media (min-width:768px) and (max-width:1180px){
+    #view > .view:has(> .hero) .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);align-items:center;column-gap:28px;row-gap:12px}
+    #view > .view:has(> .hero) .hero>.eyebrow{grid-column:1/-1}
+    #view > .view:has(> .hero) .hero>h1,
+    #view > .view:has(> .hero) .hero>.lead,
+    #view > .view:has(> .hero) .hero>.cta{grid-column:1}
+    #view > .view:has(> .hero) .hero>.stats{grid-column:2;grid-row:2/5;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+    #view > .view:has(> .hero) .hero>.stats .stat{flex:0 0 auto}
+  }
+}
+</style>
 </head><body>
 <div id="spl" role="dialog" aria-modal="true" aria-label="شاشة الترحيب">
 <style>
@@ -1135,6 +1189,8 @@ async function authRestore(){
   var u=await new Promise(function(r){var t=setTimeout(function(){r(undefined);},4000);var off=a.onAuthStateChanged(function(x){clearTimeout(t);off();r(x);});});
   if(u===undefined)return;
   if(u&&!u.isAnonymous&&(!S.me||S.me.role==='student'||S.me.role==='teacher')){
+    // وضع الصيانة يمنع دخول الطلاب والمدرسين حتى لو جلسة Firebase محفوظة.
+    if(S.maint&&S.maint.on){saveMe(null);return;}
     S.uid=u.uid;
     if(!S.me||S.me.uid!==u.uid){
       try{var sn=await S.db.doc('students/'+u.uid).get(),p=sn.exists?(sn.data()||{}):{};
@@ -1178,7 +1234,18 @@ function showGate(){
       h('div',{class:'cta gw',style:'flex-direction:column;align-items:stretch'},h('button',{type:'button',class:'btn',onclick:codeStep},'مشرف'),h('button',{type:'button',class:'btn',onclick:function(){tchStep('in');}},'مدرس'),h('button',{type:'button',class:'btn ghost',onclick:devStep},'المطور')),
       h('button',{type:'button',class:'glink gw',onclick:step1},'رجوع لتسجيل الطلاب'));
   }
-  function fin(m){if(m.role==='teacher'&&m.status!=='ok'){wall(m);return;}done(m);}
+  function fin(m){
+    if(m.role==='teacher'&&m.status!=='ok'){wall(m);return;}
+    if(S.maint&&S.maint.on&&m.role!=='admin'&&m.role!=='dev'){
+      card.replaceChildren(
+        h('h1',null,'المنصة تحت الصيانة'),
+        h('p',{class:'hint'},S.maint.msg||'الدخول متاح للمشرفين والمطور فقط أثناء الصيانة.'),
+        h('button',{type:'button',class:'btn',onclick:staffStep},'رجوع لدخول المشرفين')
+      );
+      return;
+    }
+    done(m);
+  }
   function wall(m){
     var no=m.status==='no';
     card.replaceChildren(h('h1',null,no?'الحساب غير مقبول':'حسابك في انتظار الموافقة'),h('p',{class:'hint'},no?'المطور لم يوافق على حساب المدرس. تواصل معه.':'تم إنشاء حسابك كمدرس. هيتفعّل أول ما المطور يوافق عليه. ادخل تاني بعد الموافقة.'),
@@ -2993,7 +3060,7 @@ function mx(a){var m=0;(a||[]).forEach(function(x){if((x.at||0)>m)m=x.at;});retu
 function setDot(el,on){if(!el)return;var d=el.querySelector(':scope>.ndot');if(on&&!d)el.append(h('i',{class:'ndot','aria-hidden':'true'}));else if(!on&&d)d.remove();}
 function drawMaint(){
   var o=document.getElementById('maint');if(o)o.remove();
-  if(!S.maint||!S.maint.on||S.admin||isTch()||S.maintSkip)return;
+  if(!S.maint||!S.maint.on||S.admin||S.maintSkip)return;
   var el=h('div',{id:'maint',role:'alertdialog',style:'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:#0b1020;color:#fff;text-align:center'},h('div',{style:'display:flex;flex-direction:column;gap:14px;align-items:center'},h('h1',null,'تحت الصيانة'),h('p',null,S.maint.msg||'هنرجع بعد شوية.'),h('button',{type:'button',class:'btn small',onclick:function(){S.maintSkip=true;el.remove();showGate();}},'دخول المشرفين')));
   document.body.append(el);
 }
@@ -3065,7 +3132,7 @@ async function presence(first,st){
     if(stuDoc.pstate!==st)stuDoc.pat=now;
     stuDoc.pstate=st;stuDoc.lastSeen=now;stuDoc.lastView=VLBL[S.view]||S.view||'';stuDoc.ua=shortUA();
     await ref.set(stuDoc);
-  }catch(e){}
+  }catch(e){pushErr('presence: '+(e&&e.message||e),e&&e.stack);}
   presInit();
 }
 function setP(st){if(!S.db||!S.uid||!S.me||S.me.role==='dev'||pState===st)return;pState=st;presence(false,st);}
@@ -3379,7 +3446,7 @@ var SPECS=[
 ];
 var subbed=false,adminSubbed=false;
 function listen(spec){
-  try{spec[1](S.db.collection(spec[0])).onSnapshot(function(snap){spec[2](docsOf(snap));refresh();},function(){});}catch(e){}
+  try{spec[1](S.db.collection(spec[0])).onSnapshot(function(snap){spec[2](docsOf(snap));refresh();},function(e){pushErr('Firestore listen '+spec[0]+': '+(e&&e.message||e),e&&e.stack);});}catch(e){pushErr('Firestore listen '+spec[0]+': '+(e&&e.message||e),e&&e.stack);}
 }
 function ensureSubs(){
   if(!S.db)return;
@@ -3469,6 +3536,8 @@ async function boot(){
     }catch(e){S.db=null;}
   }
   if(!S.db){S.db=localDB();S.uid=localUid();S.canWrite=true;}
+  // اقرأ حالة الصيانة قبل استعادة جلسة Firebase حتى لا يدخل حساب طالب محفوظ تلقائيًا.
+  if(S.db){try{var maintDoc=await S.db.doc('settings/maint').get();S.maint=maintDoc.exists?(maintDoc.data()||{}):null;}catch(e){}}
   if(S.fb){try{await authRestore();}catch(e){}}
   if(S.me&&(S.me.role==='student'||S.me.role==='teacher')&&S.me.uid)S.uid=S.me.uid;
   S.booted=true;presence(true,'on');track('view',VLBL[S.view]||S.view);
