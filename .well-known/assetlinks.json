@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.bacalorya.twa",
+    "sha256_cert_fingerprints": ["03:D2:80:60:97:C8:71:7E:B5:C9:71:F1:1B:C0:52:A9:9F:FF:72:43:9A:EF:D3:36:C6:24:C2:CC:63:11:54:CC"]
+  }
+}]
