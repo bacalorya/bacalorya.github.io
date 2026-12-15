@@ -23,4 +23,15 @@ function buildMessage(items, tok) {
   return { title, body, url: URLS[top.kind] || '/', tag: 'bk-new-' + top.id };
 }
 
-module.exports = { matches, buildMessage };
+// إشعار للمطوّر لما مدرس يعمل حساب جديد ومحتاج موافقة
+function buildDevMessage(reqs) {
+  if (!reqs.length) return null;
+  const top = reqs.reduce((a, b) => (b.at > a.at ? b : a));
+  return {
+    title: reqs.length > 1 ? reqs.length + ' حسابات مستنية موافقتك' : 'حساب مدرس جديد مستني موافقتك',
+    body: reqs.length > 1 ? 'افتح لوحة المطور ← طلبات المدرسين' : (top.name || 'مدرس جديد'),
+    url: '/#devpanel', tag: 'bk-req-' + top.id
+  };
+}
+
+module.exports = { matches, buildMessage, buildDevMessage };
