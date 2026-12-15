@@ -1,6 +1,6 @@
 // يشتغل كل 10 دقايق على GitHub Actions: لو فيه ملخص/أسئلة/فيديو جديد يبعت إشعار للطلاب المناسبين.
 const admin = require('firebase-admin');
-const { buildMessage } = require('./logic');
+const { buildMessage, buildDevMessage } = require('./logic');
 
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const db = admin.firestore();
@@ -21,16 +21,19 @@ const KINDS = [['summaries', 's'], ['questions', 'q'], ['videos', 'v']];
     const snap = await db.collection(col).where('at', '>', last).orderBy('at').limit(200).get();
     snap.forEach(d => { const x = d.data(); items.push({ id: d.id, kind, grade: x.grade, subject: x.subject, title: x.title, at: x.at }); });
   }
-  if (!items.length) { console.log('nothing new'); return; }
-  const newest = Math.max(...items.map(i => i.at));
-  console.log('new items:', items.length);
+  const reqs = [];
+  const tsnap = await db.collection('teachers').where('at', '>', last).orderBy('at').limit(100).get();
+  tsnap.forEach(d => { const x = d.data(); if (x.approved === false) reqs.push({ id: d.id, name: x.name, at: x.at }); });
+  if (!items.length && !reqs.length) { console.log('nothing new'); return; }
+  const newest = Math.max(...items.map(i => i.at), ...tsnap.docs.map(d => d.data().at || 0), 0);
+  console.log('new items:', items.length, 'teacher requests:', reqs.length);
 
   const toks = await db.collection('push_tokens').get();
   const msgs = [], owners = [];
   toks.forEach(d => {
     const t = d.data();
-    if (!t.token || t.role !== 'student') return;
-    const m = buildMessage(items, t);
+    if (!t.token) return;
+    const m = t.role === 'dev' ? buildDevMessage(reqs) : t.role === 'student' ? buildMessage(items, t) : null;
     if (!m) return;
     msgs.push({ token: t.token, data: m, webpush: { headers: { Urgency: 'high', TTL: '86400' } } });
     owners.push(d.id);
