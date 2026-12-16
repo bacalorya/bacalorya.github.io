@@ -2657,6 +2657,7 @@ V.admin=function(el){
 
 /* ---------- developer role (stage 1) ---------- */
 var ssub=false;
+function logDel(id,name,role){try{if(S.db&&S.admin)S.db.collection('activity').add({k:'acct-del',t:'حذف حساب: '+(name||''),uid:id,name:name||'',arole:role||'student',by:myName(),at:Date.now()});}catch(e){}}
 function logAct(t){try{if(S.db&&S.admin)S.db.collection('activity').add({t:t,by:myName(),role:S.dev?'dev':'admin',at:Date.now()});}catch(e){}}
 
 var asub=false;
@@ -2712,6 +2713,7 @@ function watchSettings(){
   try{S.db.doc('kicks/'+S.uid).onSnapshot(function(d){kickCheck(d.exists?d.data():null,'u');},function(){});}catch(e){}
   try{S.db.doc('settings/kickall').onSnapshot(function(d){kickCheck(d.exists?d.data():null,'a');},function(){});}catch(e){}
 }
+function pendN(){return (S.teachers||[]).filter(function(t){return t.approved===false;}).length+(S.adminsAll||[]).filter(function(a){return a.status==='pending';}).length;}
 V.devpanel=function(el){
   el.append(titleBlock('لوحة المطور','خاص بـ عبدالله فقط'));
   if(!S.dev){
@@ -2719,9 +2721,9 @@ V.devpanel=function(el){
       h('button',{type:'button',class:'btn small',onclick:function(){saveMe(null);showGate();}},'دخول المطور')));
     return;
   }
-  var tabs=[{id:'live',n:'مراقبة حية'},{id:'reg',n:'سجل التسجيلات'},{id:'stu',n:'سجل الطلاب'},{id:'chatm',n:'إدارة الدردشة'},{id:'tools',n:'أدوات المطور'},{id:'stats',n:'إحصائيات'},{id:'ctl',n:'تحكم'},{id:'bans',n:'المحظورين'},{id:'ai',n:'الذكاء الاصطناعي'},{id:'trash',n:'السلة'},{id:'admins',n:'المشرفين'},{id:'codes',n:'كلمة السر'},{id:'diag',n:'فحص'},{id:'ann',n:'إعلان'},{id:'lock',n:'قفل الإرسال'},{id:'backup',n:'نسخة احتياطية'},{id:'log',n:'سجل النشاط'},{id:'files',n:'الملفات'},{id:'health',n:'صحة النظام'},{id:'gsearch',n:'بحث شامل'},{id:'errs',n:'سجل الأخطاء'},{id:'perf',n:'الأداء'},{id:'device',n:'الجهاز'},{id:'export',n:'تصدير CSV'},{id:'bulk',n:'تنظيف'},{id:'rep',n:'تقارير'},{id:'school',n:'المدرسة'},{id:'tch',n:'طلبات المدرسين'+((S.teachers||[]).filter(function(t){return t.approved===false;}).length?' 🔴'+(S.teachers||[]).filter(function(t){return t.approved===false;}).length:'')}];
-  var GROUPS=[{id:'g1',n:'مباشر',t:['live','tch','reg','stu','chatm','bans']},{id:'g2',n:'التقارير',t:['rep','stats','perf','export','backup']},{id:'g3',n:'المنصة',t:['ai','tch','school','ann','lock','ctl','admins','tools']},{id:'g4',n:'صيانة',t:['diag','health','errs','device','log','files','gsearch','trash','bulk']}];
-  var cur='live',grp='g1',panel=h('div',{class:'view',style:'gap:14px'}),P={};
+  var tabs=[{id:'live',n:'مراقبة حية'},{id:'reg',n:'سجل التسجيلات'},{id:'stu',n:'سجل الطلاب'},{id:'chatm',n:'إدارة الدردشة'},{id:'tools',n:'أدوات المطور'},{id:'stats',n:'إحصائيات'},{id:'ctl',n:'تحكم'},{id:'bans',n:'المحظورين'},{id:'ai',n:'الذكاء الاصطناعي'},{id:'acc',n:'الحسابات'+(pendN()?' 🔴'+pendN():'')},{id:'agent',n:'مساعد المطوّر'},{id:'trash',n:'السلة'},{id:'admins',n:'المشرفين'},{id:'codes',n:'كلمة السر'},{id:'diag',n:'فحص'},{id:'ann',n:'إعلان'},{id:'lock',n:'قفل الإرسال'},{id:'backup',n:'نسخة احتياطية'},{id:'log',n:'سجل النشاط'},{id:'files',n:'الملفات'},{id:'health',n:'صحة النظام'},{id:'gsearch',n:'بحث شامل'},{id:'errs',n:'سجل الأخطاء'},{id:'perf',n:'الأداء'},{id:'device',n:'الجهاز'},{id:'export',n:'تصدير CSV'},{id:'bulk',n:'تنظيف'},{id:'rep',n:'تقارير'},{id:'school',n:'المدرسة'},{id:'tch',n:'طلبات المدرسين'+((S.teachers||[]).filter(function(t){return t.approved===false;}).length?' 🔴'+(S.teachers||[]).filter(function(t){return t.approved===false;}).length:'')}];
+  var GROUPS=[{id:'g1',n:'مباشر',t:['acc','agent','live','tch','reg','stu','chatm','bans']},{id:'g2',n:'التقارير',t:['rep','stats','perf','export','backup']},{id:'g3',n:'المنصة',t:['ai','tch','school','ann','lock','ctl','admins','tools']},{id:'g4',n:'صيانة',t:['diag','health','errs','device','log','files','gsearch','trash','bulk']}];
+  var cur='acc',grp='g1',panel=h('div',{class:'view',style:'gap:14px'}),P={};
   var tseg=h('div'),gseg=chips(GROUPS,function(){return grp;},function(v){grp=v;var g=GROUPS.filter(function(x){return x.id===v;})[0];cur=g.t[0];drawT();show();},'أقسام لوحة المطور','chips scroll');
   function drawT(){var g=GROUPS.filter(function(x){return x.id===grp;})[0];tseg.replaceChildren(chips(tabs.filter(function(t){return g.t.indexOf(t.id)>=0;}),function(){return cur;},function(v){cur=v;show();},'الصفحات','chips scroll'));}
   var seg=h('div',{style:'display:flex;flex-direction:column;gap:8px'},gseg,tseg);drawT();
@@ -2840,7 +2842,7 @@ V.devpanel=function(el){
       h('div',{class:'glass admin-item'},h('b',null,'تنظيف'),field('حذف الحركات القديمة','tDays',days),h('div',{class:'acts'},
         twoStep('احذف الحركات القديمة','اضغط تاني للتأكيد',async function(){try{var lim=Date.now()-Math.max(1,+days.value||30)*86400000;for(var i=0;i<(S.events||[]).length;i++){var d=S.events[i],keep=(d.items||[]).filter(function(x){return (x.at||0)>=lim;});await S.db.doc('events/'+d.id).set({name:d.name||'',role:d.role||'',items:keep});}logAct('تنظيف الحركات القديمة');toast('اتنظفت');}catch(e){toast('ماتنظفتش',true);}}),
         twoStep('مسح كل الحركات','اضغط تاني للتأكيد',async function(){try{for(var i=0;i<(S.events||[]).length;i++)await S.db.doc('events/'+S.events[i].id).delete();logAct('مسح كل الحركات');toast('اتمسحت الحركات');}catch(e){toast('ماتمسحتش كلها',true);}}),
-        twoStep('احذف غير النشطين (٣٠ يوم)','اضغط تاني للتأكيد',async function(){try{var lim=Date.now()-2592000000,n=0;for(var i=0;i<(S.students||[]).length;i++){var x=S.students[i];if((x.lastSeen||0)<lim){await S.db.doc('students/'+x.id).delete();await S.db.doc('events/'+x.id).delete();n++;}}logAct('حذف غير النشطين: '+n);toast('اتحذف '+n+' طالب');}catch(e){toast('ماتمش',true);}}))),
+        twoStep('احذف غير النشطين (٣٠ يوم)','اضغط تاني للتأكيد',async function(){try{var lim=Date.now()-2592000000,n=0;for(var i=0;i<(S.students||[]).length;i++){var x=S.students[i];if((x.lastSeen||0)<lim){await S.db.doc('students/'+x.id).delete();await S.db.doc('events/'+x.id).delete();logDel(x.id,x.name,x.role);n++;}}logAct('حذف غير النشطين: '+n);toast('اتحذف '+n+' طالب');}catch(e){toast('ماتمش',true);}}))),
       h('div',{class:'glass admin-item'},h('b',null,'تحكم عام'),h('div',{class:'acts'},
         twoStep('سجّل خروج كل الطلاب','اضغط تاني للتأكيد',async function(){try{await S.db.doc('settings/kickall').set({at:Date.now()});logAct('تسجيل خروج للكل');toast('هيتسجل خروج الكل');}catch(e){toast('ماتمش',true);}}),
         twoStep('مسح كل رسائل المطور الخاصة','اضغط تاني للتأكيد',async function(){try{for(var i=0;i<(S.students||[]).length;i++)await S.db.doc('exam_msgs/'+S.students[i].id).delete();toast('اتمسحت');}catch(e){toast('ماتمش',true);}}))));
@@ -3105,6 +3107,117 @@ V.devpanel=function(el){
       h('div',{style:'display:grid;grid-template-columns:1fr 1fr;gap:10px'},tile('نشطين اليوم',dau),tile('نشطين الأسبوع',wau),tile('نشطين الشهر',mau),tile('إجمالي الطلاب',st.length)),
       barList('تسجيلات جديدة (آخر ٧ أيام)',days),barList('حسب الصف',[['أولى بكالوريا',g1],['تانية بكالوريا',g2]]),barList('حسب المسار',ent(tr)),barList('مواد التخصص (تانية)',ent(el2)),
       barList('المحتوى',[['ملخصات',S.summaries.length],['أسئلة',S.questions.length],['فيديوهات',(S.videos||[]).length],['مدرسين',S.teachers.length],['واجبات وامتحانات',S.agenda.length]]),h('button',{type:'button',class:'btn',onclick:printReport},'طباعة تقرير للمدرسة'));
+  };
+  P.acc=function(){
+    var st={role:'all',stat:'pending',q:'',all:false},box=h('div',{class:'list'}),qin=input('accQ','ابحث بالاسم أو اسم المستخدم',{maxlength:'60'}),delLog=null,delLoading=false;
+    var RN={admin:'المشرفين',teacher:'المدرسين',student:'الطلاب'},RL={admin:'مشرف',teacher:'مدرس',student:'طالب'};
+    var SL={pending:'بانتظار الموافقة',active:'مفعّل',rejected:'مرفوض',suspended:'موقوف',removed:'محذوف الصلاحيات',deleted:'محذوفة'};
+    function build(){
+      var B={},T={},A={},M={};
+      (S.bans||[]).forEach(function(x){B[x.id]=x;});(S.teachers||[]).forEach(function(x){T[x.id]=x;});(S.adminsAll||[]).forEach(function(x){A[x.id]=x;});
+      (S.students||[]).forEach(function(x){if(x.role==='dev')return;M[x.id]={id:x.id,name:x.name||'',un:x.username||'',role:x.role||'student',seen:x.pat||x.lastSeen||0,grade:x.grade||''};});
+      (S.teachers||[]).forEach(function(x){M[x.id]=Object.assign(M[x.id]||{id:x.id,name:x.name||'',un:x.username||'',seen:0,grade:''},{role:'teacher'});});
+      (S.adminsAll||[]).forEach(function(x){M[x.id]=Object.assign(M[x.id]||{id:x.id,name:x.name||'',un:'',seen:x.at||0,grade:''},{role:'admin'});});
+      return Object.keys(M).map(function(id){var m=M[id];m.banned=!!B[id];
+        if(m.role==='teacher'&&T[id])m.st=T[id].approved===true?'active':T[id].approved==='no'?'rejected':'pending';
+        else if(m.role==='admin'&&A[id])m.st=A[id].status||'active';else m.st='active';
+        if(m.st==='removed')m.st='deleted';return m;});
+    }
+    function tset(m,v){return async function(){try{var t=(S.teachers||[]).filter(function(x){return x.id===m.id;})[0];if(!t)return;var o=strip(t);o.approved=v;await S.db.doc('teachers/'+m.id).set(o);logAct((v===true?'موافقة على مدرس: ':'رفض/إيقاف مدرس: ')+m.name);toast('تم');}catch(e){toast('ماتمش',true);}};}
+    function aset(m,ns){return async function(){try{var a=(S.adminsAll||[]).filter(function(x){return x.id===m.id;})[0]||{};var o=strip(a);o.status=ns;o.reason='';await S.db.doc('admins/'+m.id).set(o);logAct('مشرف '+m.name+': '+ns);toast('تم');}catch(e){toast('ماتمش',true);}};}
+    function bset(m,on){return async function(){try{if(on)await S.db.doc('bans/'+m.id).set({name:m.name,reason:'مخالفة القواعد',at:Date.now()});else await S.db.doc('bans/'+m.id).delete();logAct((on?'حظر: ':'فك حظر: ')+m.name);toast('تم');}catch(e){toast('ماتمش',true);}};}
+    function card(m){
+      var acts=h('div',{class:'acts'}),b=function(t,f){return h('button',{type:'button',class:'btn small',onclick:f},t);};
+      if(m.role==='teacher'){
+        if(m.st==='pending'){acts.append(b('موافقة',tset(m,true)),twoStep('رفض','اضغط تاني للتأكيد',tset(m,'no'),'btn ghost small danger'));}
+        else if(m.st==='active')acts.append(twoStep('إيقاف','اضغط تاني للتأكيد',tset(m,'no'),'btn ghost small'));
+        else acts.append(b('موافقة',tset(m,true)));
+      }else if(m.role==='admin'){
+        if(m.st==='pending'){acts.append(b('موافقة',aset(m,'active')),twoStep('رفض','اضغط تاني للتأكيد',aset(m,'rejected'),'btn ghost small danger'));}
+        else if(m.st==='active')acts.append(twoStep('إيقاف مؤقت','اضغط تاني للتأكيد',aset(m,'suspended'),'btn ghost small'));
+        else acts.append(b('تفعيل',aset(m,'active')));
+      }
+      if(m.banned)acts.append(b('فك الحظر',bset(m,false)));else acts.append(twoStep('حظر','اضغط تاني للتأكيد',bset(m,true),'btn ghost small danger'));
+      acts.append(h('button',{type:'button',class:'btn ghost small',onclick:function(){openStudent(m.id);}},'الملف'));
+      return h('div',{class:'glass admin-item'},h('div',{style:'display:flex;justify-content:space-between;gap:8px;align-items:center'},h('b',{style:'overflow-wrap:anywhere'},m.name||'بدون اسم'),h('span',{class:'pill'+(m.st==='pending'?' complaint':'')},(m.banned?'محظور · ':'')+SL[m.st])),
+        h('small',{class:'hint'},(m.un?'@'+m.un+' · ':'')+RL[m.role]+(m.grade?' · '+(m.grade==='1'?'أولى':'تانية'):'')+(m.seen?' · آخر ظهور '+ago(m.seen):'')),acts);
+    }
+    function draw(){
+      var all=build(),q=norm(qin.value),lerr=S.lerr||{};
+      var base=all.filter(function(m){return (st.role==='all'||m.role===st.role)&&(!q||norm(m.name).indexOf(q)>-1||norm(m.un).indexOf(q)>-1);});
+      function cnt(k){return k==='banned'?base.filter(function(m){return m.banned;}).length:k==='deleted'?base.filter(function(m){return m.st==='deleted';}).length+(delLog?delLog.filter(function(x){return st.role==='all'||x.arole===st.role;}).length:0):base.filter(function(m){return m.st===k&&m.st!=='deleted';}).length;}
+      var SK=[['pending','معلّقة'],['active','مفعّلة'],['rejected','مرفوضة'],['suspended','موقوفة'],['banned','محظورة'],['deleted','محذوفة']];
+      box.replaceChildren();
+      if(lerr.students||lerr.admins)box.append(h('div',{class:'glass admin-item',style:'border:1px solid #e5484d'},h('b',null,'⚠️ مش قادر أقرا بعض الحسابات'),h('span',{class:'hint'},Object.keys(lerr).filter(function(k){return k==='students'||k==='admins'||k==='teachers';}).map(function(k){return k+' ('+lerr[k]+')';}).join('، ')+' — راجع قواعد Firestore.')));
+      box.append(chips([{id:'all',n:'الكل'},{id:'admin',n:'مشرفين'},{id:'teacher',n:'مدرسين'},{id:'student',n:'طلاب'}],function(){return st.role;},function(v){st.role=v;draw();},'نوع الحساب','chips scroll'),
+        chips(SK.map(function(k){return {id:k[0],n:k[1]+' ('+cnt(k[0])+')'};}),function(){return st.stat;},function(v){st.stat=v;if(v==='deleted')loadDel();draw();},'حالة الحساب','chips scroll'));
+      var L;
+      if(st.stat==='banned')L=base.filter(function(m){return m.banned;});
+      else if(st.stat==='deleted')L=base.filter(function(m){return m.st==='deleted';});
+      else L=base.filter(function(m){return m.st===st.stat;});
+      var any=false;
+      ['admin','teacher','student'].forEach(function(r){
+        var part=L.filter(function(m){return m.role===r;}).sort(function(a,b){return (b.seen||0)-(a.seen||0);});
+        if(!part.length)return;any=true;
+        box.append(h('h3',{class:'lbl'},RN[r]+' ('+part.length+')'));
+        var lim=r==='student'&&!st.all?60:part.length;
+        part.slice(0,lim).forEach(function(m){box.append(card(m));});
+        if(part.length>lim)box.append(h('button',{type:'button',class:'btn ghost small',onclick:function(){st.all=true;draw();}},'اعرض كل الطلاب ('+part.length+')'));
+      });
+      if(st.stat==='deleted'){
+        if(delLoading)box.append(h('p',{class:'hint'},'بيحمّل سجل المحذوفين...'));
+        var dl=(delLog||[]).filter(function(x){return (st.role==='all'||x.arole===st.role)&&(!q||norm(x.name||'').indexOf(q)>-1);});
+        if(dl.length){any=true;box.append(h('h3',{class:'lbl'},'اتحذفوا من المنصة ('+dl.length+')'));dl.forEach(function(x){box.append(h('div',{class:'glass admin-item'},h('b',null,x.name||'بدون اسم'),h('small',{class:'hint'},(RL[x.arole]||'طالب')+' · اتحذف '+ago(x.at||0)+' بواسطة '+(x.by||'؟'))));});}
+        box.append(h('p',{class:'hint'},'سجل المحذوفين بيبدأ من التحديث ده. اللي اتحذف قبل كده مش متسجّل هنا.'));
+      }
+      if(!any&&!delLoading)box.append(emptyCard('مفيش حسابات هنا','جرّب نوع أو حالة تانية.'));
+    }
+    function loadDel(){if(delLog||delLoading)return;delLoading=true;S.db.collection('activity').where('k','==','acct-del').limit(200).get().then(function(sn){delLog=docsOf(sn).sort(function(a,b){return (b.at||0)-(a.at||0);});delLoading=false;draw();}).catch(function(){delLog=[];delLoading=false;draw();});}
+    qin.addEventListener('input',draw);
+    S.devLive=function(){draw();};S.devLiveFor='acc';
+    draw();
+    return h('div',{class:'list'},h('p',{class:'hint'},'كل الحسابات في مكان واحد، مرتبة: مشرفين ثم مدرسين ثم طلاب.'),qin,box);
+  };
+  P.agent=function(){
+    var H=[],busy=false,body=h('div',{class:'aibody',style:'min-height:340px;max-height:62vh;border:1px solid var(--line);border-radius:18px;background:var(--field)'}),
+        ta=h('textarea',{class:'in',rows:'2',placeholder:'اكتب طلبك... مثلًا: في إيه معلق؟ / ابحثلي عن سارة / وافق على المدرس فلان',maxlength:'1200',dir:'auto',style:'resize:none'}),
+        send=h('button',{type:'button',class:'btn'},'إرسال');
+    var QUICK=['في إيه معلق؟','ملخص المنصة','آخر الأنشطة','مين المحظورين؟','مين فتح الامتحان ومسلّمش؟'];
+    function end(){try{body.scrollTop=body.scrollHeight;}catch(e){}}
+    function bubble(role,text){var el=h('div',{class:'aim '+(role==='u'?'u':'b')});if(role==='u')el.textContent=text;else el.append(aiRender(text));body.append(el);end();return el;}
+    async function call(payload){
+      var au=fbAuth(),cu=au&&au.currentUser;if(!cu)return {err:'سجّل دخول المطوّر الأول.'};
+      var tk=await cu.getIdToken(),url=AI_URL.replace(/\/chat$/,'/dev');
+      try{var r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify(payload)});var j={};try{j=await r.json();}catch(e){}return j;}
+      catch(e){return {err:'مفيش اتصال بالسيرفر.'};}
+    }
+    function actionsCard(acts){
+      var card=h('div',{class:'glass admin-item',style:'align-self:stretch'},h('b',null,'محتاج موافقتك على:'),h('ul',null,acts.map(function(a){return h('li',{dir:'auto'},a.label);})));
+      var ok=h('button',{type:'button',class:'btn small'},'✓ نفّذ'),no=h('button',{type:'button',class:'btn ghost small'},'✕ إلغاء');
+      ok.onclick=async function(){ok.disabled=true;no.disabled=true;ok.textContent='بينفّذ...';
+        var j=await call({confirm:acts.map(function(a){return {tool:a.tool,args:a.args};})});card.remove();
+        var t=j.text||j.err||'حصلت مشكلة';H.push({r:'a',c:t});bubble('a',t);};
+      no.onclick=function(){card.remove();H.push({r:'a',c:'تمام، ماتنفذش حاجة.'});bubble('a','تمام، ماتنفذش حاجة.');};
+      card.append(h('div',{class:'acts'},ok,no));body.append(card);end();
+    }
+    async function go(v){
+      v=String(v||'').trim();if(!v||busy)return;busy=true;send.disabled=true;ta.value='';bubble('u',v);H.push({r:'u',c:v});
+      var dots=h('div',{class:'aidots'},h('i',null),h('i',null),h('i',null));body.append(dots);end();
+      var j=await call({messages:H.slice(-12)});dots.remove();
+      if(j.text){H.push({r:'a',c:j.text});bubble('a',j.text);}
+      else if(j.err&&!(j.actions&&j.actions.length)){H.push({r:'a',c:j.err});bubble('a',j.err);}
+      if(j.actions&&j.actions.length){if(!j.text)H.push({r:'a',c:'(طلب تنفيذ: '+j.actions.map(function(a){return a.label;}).join('، ')+')'});actionsCard(j.actions);}
+      busy=false;send.disabled=false;
+    }
+    send.onclick=function(){go(ta.value);};
+    ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go(ta.value);}});
+    var tn=(S.teachers||[]).filter(function(t){return t.approved===false;}).length,an=(S.adminsAll||[]).filter(function(a){return a.status==='pending';}).length;
+    var stuck=(S.examStarts||[]).filter(function(x){return !(S.examRes||[]).some(function(r){return r.id===x.id;});}).length;
+    var wait=[];if(tn)wait.push(tn+' مدرس بانتظار موافقتك');if(an)wait.push(an+' مشرف بانتظار موافقتك');if(stuck)wait.push(stuck+' طالب فتحوا الامتحان ولم يسلّموا');
+    bubble('a','أهلًا يا عبدالله 👋\nأنا مساعدك في إدارة المنصة. بقرا كل البيانات، وبنفّذ اللي تطلبه **بعد موافقتك بزرار**.\n'+(wait.length?'\n⚠️ معلّق دلوقتي:\n- '+wait.join('\n- '):'\n✅ مفيش حاجة معلّقة دلوقتي.'));
+    return h('div',{class:'list'},h('p',{class:'hint'},'اسأل أو اطلب بالكلام العادي. أي تغيير (موافقة، رفض، حظر، فتح امتحان، رسالة...) بيظهر لك الأول وإنت اللي بتأكد.'),body,
+      h('div',{class:'aisug',style:'animation:none'},QUICK.map(function(q){return h('button',{type:'button',onclick:function(){go(q);}},q);})),
+      h('div',{style:'display:flex;gap:8px;align-items:flex-end'},ta,send));
   };
   P.ai=function(){
     var cf=S.aiCfg||{},st={on:cf.on!==false},ex=area('aiEx','تعليمات إضافية للمساعد (اختياري). مثال: اشرح دايمًا بمثال من الحياة. ركّز على منهج الصف التاني الثانوي. لو الطالب سأل عن موعد الامتحان قوله يراجع صفحة الامتحانات.',7);
@@ -3431,7 +3544,7 @@ function openStudent(uid){
     bn?h('button',{type:'button',class:'btn small ghost',onclick:act(async function(){await S.db.doc('bans/'+uid).delete();logAct('فك حظر: '+(s.name||''));closeSheet();},'اتفك الحظر')},'فك الحظر'):
       twoStep('حظر من الإرسال والامتحان','اضغط تاني للتأكيد',act(async function(){await S.db.doc('bans/'+uid).set({name:s.name||'',reason:why.value.trim()||'مخالفة القواعد',at:Date.now()});logAct('حظر طالب: '+(s.name||''));closeSheet();},'اتحظر')),
     twoStep('تسجيل خروج الطالب','اضغط تاني للتأكيد',act(async function(){await S.db.doc('kicks/'+uid).set({at:Date.now()});logAct('تسجيل خروج: '+(s.name||''));},'هيتسجل خروجه')),
-    twoStep('مسح سجل الطالب','اضغط تاني للتأكيد',act(async function(){await S.db.doc('students/'+uid).delete();await S.db.doc('events/'+uid).delete();logAct('مسح سجل طالب: '+(s.name||''));closeSheet();},'اتمسح السجل')));
+    twoStep('مسح سجل الطالب','اضغط تاني للتأكيد',act(async function(){await S.db.doc('students/'+uid).delete();await S.db.doc('events/'+uid).delete();logAct('مسح سجل طالب: '+(s.name||''));logDel(uid,s.name,s.role);closeSheet();},'اتمسح السجل')));
   var evList=h('div',{style:'display:flex;flex-direction:column;gap:6px'});
   if(!items.length)evList.append(h('span',{class:'hint'},'مفيش حركات متسجلة.'));
   items.forEach(function(i){evList.append(h('div',{style:'display:flex;justify-content:space-between;gap:10px;font-size:14px'},h('span',null,(EVL[i.t]||i.t)+(i.d?': '+i.d:'')),h('span',{class:'hint',style:'flex:none'},ago(i.at||0))));});
