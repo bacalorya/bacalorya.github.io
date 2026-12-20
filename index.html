@@ -605,32 +605,31 @@ html{scroll-behavior:auto}
     transform:translate3d(90px,0,0);transition:transform .65s var(--bounce)}
   #tabbar.tabbar.open{transform:translate3d(0,0,0)}
   #tabbar .ind,#tabbar .sidex{display:none}
-  #tabbar::before{content:"";position:absolute;left:calc(var(--R)*-1);top:calc(var(--R)*-1);width:calc(var(--R)*2);height:calc(var(--R)*2);border-radius:50%;box-sizing:border-box;pointer-events:none;
-    border:1px solid var(--stroke);opacity:0;transition:opacity .45s;-webkit-mask:linear-gradient(to bottom,transparent 14%,#000 38%,#000 62%,transparent 86%);mask:linear-gradient(to bottom,transparent 14%,#000 38%,#000 62%,transparent 86%)}
-  #tabbar.open::before{opacity:1}
   #tabbar .tab{--sz:76px;position:absolute;left:0;top:0;flex:none;width:var(--sz);height:var(--sz);margin:calc(var(--sz)/-2) 0 0 calc(var(--sz)/-2);min-width:0;padding:0;gap:0;
     display:grid;place-items:center;justify-content:center;align-content:center;border-radius:50%;color:var(--muted);font:inherit;
     transform:rotate(calc(var(--d,0)*-20deg)) translate3d(calc(var(--R)*-1),0,0) rotate(calc(var(--d,0)*20deg)) scale(var(--s,1));
     opacity:0;pointer-events:none;-webkit-tap-highlight-color:transparent;
-    background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.05)),var(--glass);border:1px solid var(--stroke);
-    -webkit-backdrop-filter:blur(16px) saturate(190%) brightness(1.1);backdrop-filter:blur(16px) saturate(190%) brightness(1.1);
+    background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.05)),var(--glass-hi);border:1px solid var(--stroke);
+    will-change:transform,opacity;visibility:hidden;
     box-shadow:inset 0 1px 1px var(--hl),inset 0 -1px 1px rgba(255,255,255,.14),inset 0 0 14px rgba(255,255,255,.06),0 8px 22px rgba(0,0,0,.28);
-    transition:transform .65s var(--bounce),opacity .4s,color .3s,box-shadow .3s}
+    transition:transform .6s var(--bounce),opacity .35s,color .25s,visibility 0s .4s}
   #tabbar .tab svg{width:34px;height:34px;flex:none}
   #tabbar .tab span{position:absolute;right:calc(100% + 14px);top:50%;transform:translate3d(8px,-50%,0);white-space:nowrap;direction:rtl;opacity:0;pointer-events:none;
-    font:700 15px/1 var(--display);color:var(--fg);padding:9px 16px;border-radius:999px;background:var(--glass-hi);border:1px solid var(--stroke);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);transition:opacity .3s,transform .5s var(--bounce)}
+    font:700 15px/1 var(--display);color:var(--fg);padding:9px 16px;border-radius:999px;background:var(--glass-hi);border:1px solid var(--stroke);transition:opacity .3s,transform .5s var(--bounce)}
   #tabbar .tab.on{color:var(--accent);opacity:1;pointer-events:auto;background:linear-gradient(145deg,rgba(255,255,255,.34),rgba(255,255,255,.08) 60%),var(--glass-hi);
     box-shadow:inset 0 2px 2px var(--hl),inset 0 -2px 3px rgba(255,255,255,.2),inset 0 0 22px rgba(255,255,255,.14),0 0 0 5px color-mix(in srgb,var(--accent) 16%,transparent),0 14px 36px rgba(0,0,0,.38)}
-  #tabbar.open .tab{opacity:var(--o,0);pointer-events:auto}
+  #tabbar .tab.on{visibility:visible}
+  #tabbar.open .tab{opacity:var(--o,0);pointer-events:auto;visibility:visible;transition-delay:0s}
+  #tabbar.open:not(.mv) .tab{-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
   #tabbar.open .tab.on{opacity:1}
   #tabbar.open .tab.on span{opacity:1;transform:translate3d(0,-50%,0)}
   #tabbar .tab:hover{color:var(--fg)}
   #tabbar .tab.on:hover{color:var(--accent)}
   #tabbar .tab:active{transform:rotate(calc(var(--d,0)*-20deg)) translate3d(calc(var(--R)*-1),0,0) rotate(calc(var(--d,0)*20deg)) scale(calc(var(--s,1)*1.1));transition:transform .18s var(--ease-ios)}
   #tabbar .tab:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-  html.lowfx #tabbar .tab{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--glass-hi)}
+  html.lowfx #tabbar .tab,html.lowfx #tabbar.open:not(.mv) .tab{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--glass-hi)}
 }
-@media (min-width:1000px) and (prefers-reduced-motion:reduce){#tabbar.tabbar,#tabbar .tab,#tabbar::before,#tabbar .tab span{transition-duration:.01s}}
+@media (min-width:1000px) and (prefers-reduced-motion:reduce){#tabbar.tabbar,#tabbar .tab,#tabbar .tab span{transition-duration:.01s}}
 </style>
 <noscript><style>#spl{display:none!important}</style></noscript>
 </head><body>
@@ -3871,7 +3870,7 @@ function setTab(){
   var cur=TABOF[S.view]||'home',xon=false;tabbar.querySelectorAll('.xtab').forEach(function(a){if(a.dataset.t===S.view)xon=true;});tabbar.classList.toggle('xon',xon);
   var dTabs=[].slice.call(tabbar.querySelectorAll('.tab:not(.xtab)')),dAi=Math.max(0,dTabs.findIndex(function(a){return a.dataset.t===cur;}));
   dTabs.forEach(function(a,i){var d=i-dAi,k=Math.min(Math.abs(d),4);a.style.setProperty('--d',d);a.style.setProperty('--s',[1,.66,.46,.34,.26][k]);a.style.setProperty('--o',[1,.85,.42,.16,0][k]);});
-  try{if(window.__dialClose&&tabbar.classList.contains('open'))window.__dialClose(1100);}catch(e){}
+  try{if(window.__dialClose&&tabbar.classList.contains('open')){window.__dialMv&&window.__dialMv();window.__dialClose(1100);}}catch(e){}
   tabbar.querySelectorAll('.tab').forEach(function(a){var xt=a.classList.contains('xtab'),on=xt?a.dataset.t===S.view:a.dataset.t===cur;a.classList.toggle('on',on);if(on&&!xt){a.setAttribute('aria-current','page');ind.style.width=a.offsetWidth+'px';ind.style.transform='translateX('+a.offsetLeft+'px)';}else if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
 }
 function hashView(){var n=location.hash.slice(1);return V[n]?n:'home';}
@@ -3893,9 +3892,10 @@ window.addEventListener('resize',setTab);
 /* عجلة التنقل: بتفتح لما تلمس أو تقف بالماوس على الأيقونة، وترجع على الجنب لما تسيبها */
 (function(){
   var t=document.getElementById('tabbar'),tm=0,wide=function(){return window.matchMedia('(min-width:1000px)').matches;};
-  function open(){if(!wide())return;clearTimeout(tm);t.classList.add('open');}
-  function close(ms){clearTimeout(tm);tm=setTimeout(function(){t.classList.remove('open');},ms==null?700:ms);}
-  window.__dialClose=close;
+  var mt=0;function mv(){t.classList.add('mv');clearTimeout(mt);mt=setTimeout(function(){t.classList.remove('mv');},800);}
+  function open(){if(!wide())return;clearTimeout(tm);if(!t.classList.contains('open'))mv();t.classList.add('open');}
+  function close(ms){clearTimeout(tm);tm=setTimeout(function(){mv();t.classList.remove('open');},ms==null?700:ms);}
+  window.__dialClose=close;window.__dialMv=mv;
   t.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')open();});
   t.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse')close(550);});
   t.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse'){open();close(2600);}});
